@@ -127,19 +127,6 @@
     ghLink.href = PROFILE_URL;
     ghLink.textContent = 'github' + '.com/' + USERNAME;
 
-    const TARGET_REPOS = [
-      'logos',
-      'jec-64-bit-enterprise',
-      'jec-sistema-julia-epoch-compact',
-      'contos-e-cambios',
-      'viabiliza',
-      'flutter-no-cookie-crypto-ads',
-      'open-nas',
-      'cifra-63',
-      'OneSleep',
-      'wne',
-      'webnas'
-    ];
 
     const CUSTOM_DESC = {
       'viabiliza': {
@@ -188,29 +175,33 @@
 async function fetchRepos() {
   const grid = document.getElementById('repo-grid');
   try {
-    const userReposUrl = PROTO + 'api.' + 'github' + '.com/users/' + USERNAME + '/repos?per_page=100&sort=updated';
-    const res = await fetch(userReposUrl);
-    if (!res.ok) throw new Error('Falha na API');
+    const listUrl = PROTO + 'api.' + 'github' + '.com/users/' + USERNAME + '/repos?per_page=100&sort=updated';
+    const res = await fetch(listUrl);
+    if (!res.ok) throw new Error('Erro na API');
     const allRepos = await res.json();
 
-    // Filtra para não mostrar o próprio repositório do hub (mlopes75.github.io) nem forks
-    const myRepos = allRepos.filter(r => r.name.toLowerCase() !== (USERNAME + '.github.io').toLowerCase() && !r.fork);
+    // Mostra apenas repositórios públicos (ignora o próprio hub e forks)
+    const myRepos = allRepos.filter(r =>
+      r.name.toLowerCase() !== (USERNAME + '.github.io').toLowerCase() && !r.fork
+    );
 
     const requests = myRepos.map(async (repo) => {
       let latestRelease = null;
-      const relRes = await fetch(API_BASE + repo.name + '/releases/latest');
-      if (relRes.ok) {
-        latestRelease = await relRes.json();
-      }
+      try {
+        const relRes = await fetch(API_BASE + repo.name + '/releases/latest');
+        if (relRes.ok) latestRelease = await relRes.json();
+      } catch (e) {}
       return { repo, latestRelease };
     });
 
     reposData = await Promise.all(requests);
     renderCards();
   } catch (err) {
-    grid.innerHTML = '<p style="color: #f85149;">Erro ao ligar à API do GitHub.</p>';
+    grid.innerHTML = '<p style="color: #f85149;">Erro ao carregar repositórios públicos.</p>';
   }
 }
+
+
 
 
     function renderCards() {
