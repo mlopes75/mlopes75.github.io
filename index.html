@@ -122,24 +122,41 @@
     const API_BASE = PROTO + 'api.' + 'github' + '.com/repos/' + USERNAME + '/';
     const WEB_BASE = PROTO + USERNAME + '.github' + '.io/';
     const PROFILE_URL = PROTO + 'github' + '.com/' + USERNAME;
+    const CACHE_KEY = 'mlopes75_hub_cache_v1';
+    const CACHE_TTL = 15 * 60 * 1000; // 15 minutos
 
     const ghLink = document.getElementById('gh-link');
     ghLink.href = PROFILE_URL;
     ghLink.textContent = 'github' + '.com/' + USERNAME;
 
+    // Lista de reserva instantânea (caso a API do GitHub atinja o limite 403)
+    const FALLBACK_REPOS = [
+      { name: 'JEC-63-SuperEnterprise', description: 'JEC-63 SuperEnterprise: Motor determinístico de Bit-Packing temporal e metadados em 63 bits Sign-Safe (Dart & Solidity EVM).', language: 'Dart', has_pages: false },
+      { name: 'quadrogov', description: 'QuadroGov (QG): ERP Matricial Offline-First e P2P cifrado (AES-256-GCM) para Windows, Android e Web.', language: 'Dart', has_pages: true },
+      { name: 'OneSleep', description: 'ONE SOUND TO SLEEP', language: 'Flutter', has_pages: true },
+      { name: 'open-nas', description: 'Host Nas Mobile', language: 'Flutter', has_pages: true },
+      { name: 'flutter-no-cookie-crypto-ads', description: 'Self-service, privacy-first crypto sponsorship widget for Flutter (BTC, USDT, SOL).', language: 'Dart', has_pages: false },
+      { name: 'wne', description: 'WebNas Enterprise: Zero-Server P2P private cloud in the browser via WebRTC.', language: 'JavaScript', has_pages: true },
+      { name: 'webnas', description: 'WebNas — Armazenamento P2P direto no navegador.', language: 'JavaScript', has_pages: true },
+      { name: 'viabiliza', description: 'Simulador de viabilidade económica e financeira em tempo real (VPL, TIR, Payback e PDF).', language: 'HTML', has_pages: true },
+      { name: 'contos-e-cambios', description: 'Das divisas globais de hoje aos Contos de ontem, com ajuste à inflação.', language: 'HTML', has_pages: true },
+      { name: 'logos', description: 'Reflexões serenas e aforismos recolhidos no instante presente.', language: 'JavaScript', has_pages: true },
+      { name: 'jec-64-bit-enterprise', description: 'Especificação JEC Enterprise 64-bit para infraestrutura de alta performance.', language: 'Solidity', has_pages: true },
+      { name: 'jec-sistema-julia-epoch-compact', description: 'Algoritmo base de compactação de marcas temporais (JEC) em Dart e Solidity.', language: 'Solidity', has_pages: true }
+    ];
 
     const CUSTOM_DESC = {
       'viabiliza': {
         pt: 'Simulador de viabilidade económica e financeira em tempo real (VPL, TIR, Payback e PDF).',
         en: 'Real-time economic and financial feasibility simulator (NPV, IRR, Payback, and PDF).'
       },
-      'cifra-63': {
-        pt: 'QuadroGov (QG) — Plataforma executiva para gestão estratégica e governança corporativa.',
-        en: 'QuadroGov (QG) — Executive platform for strategic management and corporate governance.'
-      },
       'quadrogov': {
         pt: 'QuadroGov (QG) — Plataforma executiva para gestão estratégica e governança corporativa.',
         en: 'QuadroGov (QG) — Executive platform for strategic management and corporate governance.'
+      },
+      'JEC-63-SuperEnterprise': {
+        pt: 'Motor determinístico de Bit-Packing temporal e metadados em 63 bits Sign-Safe (Dart & Solidity EVM).',
+        en: 'Deterministic 63-bit Sign-Safe temporal and metadata bit-packing engine (Dart & Solidity EVM).'
       }
     };
 
@@ -172,37 +189,55 @@
       renderCards();
     }
 
-async function fetchRepos() {
-  const grid = document.getElementById('repo-grid');
-  try {
-    const listUrl = PROTO + 'api.' + 'github' + '.com/users/' + USERNAME + '/repos?per_page=100&sort=updated';
-    const res = await fetch(listUrl);
-    if (!res.ok) throw new Error('Erro na API');
-    const allRepos = await res.json();
-
-    // Mostra apenas repositórios públicos (ignora o próprio hub e forks)
-    const myRepos = allRepos.filter(r =>
-      r.name.toLowerCase() !== (USERNAME + '.github.io').toLowerCase() && !r.fork
-    );
-
-    const requests = myRepos.map(async (repo) => {
-      let latestRelease = null;
+    async function fetchRepos() {
+      // 1. Verifica cache local primeiro (evita 403 do GitHub)
       try {
-        const relRes = await fetch(API_BASE + repo.name + '/releases/latest');
-        if (relRes.ok) latestRelease = await relRes.json();
+        const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
+        if (cached && (Date.now() - cached.time < CACHE_TTL)) {
+          reposData = cached.data;
+          renderCards();
+          return;
+        }
       } catch (e) {}
-      return { repo, latestRelease };
-    });
 
-    reposData = await Promise.all(requests);
-    renderCards();
-  } catch (err) {
-    grid.innerHTML = '<p style="color: #f85149;">Erro ao carregar repositórios públicos.</p>';
-  }
-}
+      // 2. Tenta buscar da API do GitHub
+      try {
+        const listUrl = PROTO + 'api.' + 'github' + '.com/users/' + USERNAME + '/repos?per_page=100&sort=updated';
+        const res = await fetch(listUrl);
+        if (!res.ok) throw new Error('Rate limit 403');
+        const allRepos = await res.json();
 
+        const myRepos = allRepos.filter(r =>
+          r.name.toLowerCase() !== (USERNAME + '.github.io').toLowerCase() && !r.fork
+        );
 
+        const requests = myRepos.map(async (repo) => {
+          let latestRelease = null;
+          try {
+            const relRes = await fetch(API_BASE + repo.name + '/releases/latest');
+            if (relRes.ok) latestRelease = await relRes.json();
+          } catch (e) {}
+          return { repo, latestRelease };
+        });
 
+        reposData = await Promise.all(requests);
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ time: Date.now(), data: reposData }));
+        renderCards();
+      } catch (err) {
+        // 3. Se a API der 403, usa a lista de reserva sem falhar!
+        reposData = FALLBACK_REPOS.map(r => ({
+          repo: {
+            name: r.name,
+            description: r.description,
+            language: r.language,
+            has_pages: r.has_pages,
+            html_url: PROFILE_URL + '/' + r.name
+          },
+          latestRelease: null
+        }));
+        renderCards();
+      }
+    }
 
     function renderCards() {
       const grid = document.getElementById('repo-grid');
@@ -251,5 +286,6 @@ async function fetchRepos() {
 
     fetchRepos();
   </script>
+
 </body>
 </html>
