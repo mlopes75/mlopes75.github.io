@@ -239,6 +239,54 @@
       }
     }
 
+        // Injeção blindada de SEO e Schema.org (evita corte de URLs pelo navegador)
+    (function injectSEO() {
+      const hubUrl = WEB_BASE;
+      const desc = 'Portfólio oficial e central de distribuições de software de mlopes75: QuadroGov (ERP & Governança), JEC-63 SuperEnterprise, WebNas, Viabiliza, Open-Nas e aplicações Flutter/Web3.';
+
+      const tags = [
+        { name: 'description', content: desc },
+        { name: 'keywords', content: 'mlopes75, QuadroGov, JEC-63 SuperEnterprise, Flutter, Dart, Solidity, Web3, ERP, Governança Corporativa, Viabiliza, Open-Nas, WebNas' },
+        { name: 'author', content: 'mlopes75' },
+        { name: 'robots', content: 'index, follow' },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:site_name', content: 'mlopes75 // Hub' },
+        { property: 'og:title', content: 'mlopes75 | Hub de Projetos, Software & Distribuições' },
+        { property: 'og:description', content: desc },
+        { property: 'og:url', content: hubUrl }
+      ];
+
+      tags.forEach(t => {
+        const meta = document.createElement('meta');
+        if (t.name) meta.name = t.name;
+        if (t.property) meta.setAttribute('property', t.property);
+        meta.content = t.content;
+        document.head.appendChild(meta);
+      });
+
+      const canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      canonical.href = hubUrl;
+      document.head.appendChild(canonical);
+
+      const schema = document.createElement('script');
+      schema.type = 'application/ld+json';
+      schema.text = JSON.stringify({
+        '@context': PROTO + 'schema' + '.org',
+        '@type': 'CollectionPage',
+        'name': 'mlopes75 | Hub de Projetos & Software',
+        'description': desc,
+        'url': hubUrl,
+        'author': {
+          '@type': 'Person',
+          'name': 'mlopes75',
+          'url': PROFILE_URL
+        }
+      });
+      document.head.appendChild(schema);
+    })();
+
+
     function renderCards() {
       const grid = document.getElementById('repo-grid');
       const t = I18N[currentLang];
