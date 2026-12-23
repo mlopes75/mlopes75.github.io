@@ -1,11 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mlopes75 | Hub de Projetos & Software</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #238636;
+      --green-hover: #2ea043;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    h1 { font-size: 1.8rem; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; }
+    .lang-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .lang-btn:hover { border-color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1.25rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .card-header { display: flex; justify-content: space-between; align-items: start; gap: 0.5rem; margin-bottom: 0.5rem; }
+    .card-title { font-size: 1.15rem; font-weight: 700; color: var(--accent); text-decoration: none; }
+    .badge {
+      font-size: 0.75rem;
+      background: #21262d;
+      border: 1px solid var(--border);
+      padding: 0.15rem 0.5rem;
+      border-radius: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .desc { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.25rem; flex-grow: 1; }
+    .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .btn {
+      text-decoration: none;
+      font-size: 0.85rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 6px;
+      font-weight: 600;
+      text-align: center;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: #21262d;
+    }
+    .btn:hover { background: #30363d; }
+    .btn-download {
+      background: var(--green);
+      border-color: rgba(240,246,252,0.1);
+      color: #fff;
+    }
+    .btn-download:hover { background: var(--green-hover); }
+    .btn-demo { border-color: var(--accent); color: var(--accent); }
+    footer { text-align: center; margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>mlopes75 <span style="color: var(--accent);">// Hub</span></h1>
+        <p class="subtitle" id="subtitle">Repositório central de projetos, ferramentas e distribuições.</p>
+      </div>
+      <button class="lang-btn" onclick="toggleLang()" id="langToggle">English</button>
+    </header>
+
+    <main class="grid" id="repo-grid">
+      <p style="color: var(--muted);">Carregando repositórios...</p>
+    </main>
+
+    <footer>
+      <p>GitHub: <a id="gh-link" href="#" target="_blank" style="color: var(--accent);">mlopes75</a></p>
+    </footer>
+  </div>
+
   <script>
     const USERNAME = 'mlopes75';
-    const API_BASE = 'https://' + 'https://github.com' + USERNAME + '/';
-    const WEB_BASE = 'https://' + USERNAME + '.github.io/';
-    const PROFILE_URL = 'https://' + 'https://github.com' + USERNAME;
+    const PROTO = 'https' + '://';
+    const API_BASE = PROTO + 'api.' + 'github' + '.com/repos/' + USERNAME + '/';
+    const WEB_BASE = PROTO + USERNAME + '.github' + '.io/';
+    const PROFILE_URL = PROTO + 'github' + '.com/' + USERNAME;
 
-    document.querySelector('footer a').href = PROFILE_URL;
-    document.querySelector('footer a').textContent = 'https://github.com' + USERNAME;
+    const ghLink = document.getElementById('gh-link');
+    ghLink.href = PROFILE_URL;
+    ghLink.textContent = 'github' + '.com/' + USERNAME;
 
     const TARGET_REPOS = [
       'logos',
@@ -15,7 +135,7 @@
       'viabiliza',
       'flutter-no-cookie-crypto-ads',
       'open-nas',
-      'quadrogov',
+      'cifra-63',
       'OneSleep',
       'wne',
       'webnas'
@@ -25,6 +145,10 @@
       'viabiliza': {
         pt: 'Simulador de viabilidade económica e financeira em tempo real (VPL, TIR, Payback e PDF).',
         en: 'Real-time economic and financial feasibility simulator (NPV, IRR, Payback, and PDF).'
+      },
+      'cifra-63': {
+        pt: 'QuadroGov (QG) — Plataforma executiva para gestão estratégica e governança corporativa.',
+        en: 'QuadroGov (QG) — Executive platform for strategic management and corporate governance.'
       },
       'quadrogov': {
         pt: 'QuadroGov (QG) — Plataforma executiva para gestão estratégica e governança corporativa.',
@@ -82,7 +206,7 @@
         reposData = results.filter(Boolean);
         renderCards();
       } catch (err) {
-        grid.innerHTML = '<p>Erro ao carregar dados da API do GitHub.</p>';
+        grid.innerHTML = '<p style="color: #f85149;">Erro ao ligar à API do GitHub.</p>';
       }
     }
 
@@ -133,3 +257,5 @@
 
     fetchRepos();
   </script>
+</body>
+</html>
