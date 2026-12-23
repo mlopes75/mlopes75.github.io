@@ -185,30 +185,33 @@
       renderCards();
     }
 
-    async function fetchRepos() {
-      const grid = document.getElementById('repo-grid');
-      try {
-        const requests = TARGET_REPOS.map(async (repoName) => {
-          const repoRes = await fetch(API_BASE + repoName);
-          if (!repoRes.ok) return null;
-          const repo = await repoRes.json();
+async function fetchRepos() {
+  const grid = document.getElementById('repo-grid');
+  try {
+    const userReposUrl = PROTO + 'api.' + 'github' + '.com/users/' + USERNAME + '/repos?per_page=100&sort=updated';
+    const res = await fetch(userReposUrl);
+    if (!res.ok) throw new Error('Falha na API');
+    const allRepos = await res.json();
 
-          let latestRelease = null;
-          const relRes = await fetch(API_BASE + repoName + '/releases/latest');
-          if (relRes.ok) {
-            latestRelease = await relRes.json();
-          }
+    // Filtra para não mostrar o próprio repositório do hub (mlopes75.github.io) nem forks
+    const myRepos = allRepos.filter(r => r.name.toLowerCase() !== (USERNAME + '.github.io').toLowerCase() && !r.fork);
 
-          return { repo, latestRelease };
-        });
-
-        const results = await Promise.all(requests);
-        reposData = results.filter(Boolean);
-        renderCards();
-      } catch (err) {
-        grid.innerHTML = '<p style="color: #f85149;">Erro ao ligar à API do GitHub.</p>';
+    const requests = myRepos.map(async (repo) => {
+      let latestRelease = null;
+      const relRes = await fetch(API_BASE + repo.name + '/releases/latest');
+      if (relRes.ok) {
+        latestRelease = await relRes.json();
       }
-    }
+      return { repo, latestRelease };
+    });
+
+    reposData = await Promise.all(requests);
+    renderCards();
+  } catch (err) {
+    grid.innerHTML = '<p style="color: #f85149;">Erro ao ligar à API do GitHub.</p>';
+  }
+}
+
 
     function renderCards() {
       const grid = document.getElementById('repo-grid');
